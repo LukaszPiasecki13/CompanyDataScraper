@@ -1,23 +1,56 @@
 
 import re
+from postal.parser import parse_address
 
 from .base import BaseDataSearcher
 
 
 class DeDataSearcher(BaseDataSearcher):
 
-    def extract_adresses(self):
-        return []
+    def extract_adresses(self, text):
+        def _find_address_candidates(text: str) -> list:
+            candidates = []
+            for match in re.finditer(r"(?:DE-)?\d{5}\s+[A-ZÄÖÜß][\w\-\äöüÄÖÜß]+", text):
+                start = max(0, match.start() - 40)
+                end = min(len(text), match.end() + 40)
+                candidate = text[start:end].strip()
 
-    # def extract_company_names(self, text: str):
-    #     """
-    #     Wyszukuje nazwy firm korzystając z rozpoznawania Named Entities (ORG) w spaCy.
-    #     """
+                m = re.search(
+                    r"(straße|str\.|weg|platz|allee|gasse|ring|ufer|chaussee)\s.*",
+                    candidate,
+                    flags=re.IGNORECASE
+                )
+                if m:
+                    candidate = m.group(0)
 
-    #     nlp = spacy.load("pl_core_news_sm")
-    #     doc = nlp(text)
-    #     companies = [ent.text for ent in doc.ents if ent.label_ == "org"]
-    #     return companies
+                candidates.append(candidate)
+
+            return candidates
+
+        def _find_addresses(candidates: list) -> list:
+            addresses = []
+            ADRES_TYPE = ['road', 'house_number', 'postcode', 'city']
+
+            for candidate in candidates:
+                addr = {}
+                for element, typ in parse_address(candidate):
+                    if typ in ADRES_TYPE and typ not in addr:
+                        addr[typ] = element
+                addresses.append(addr)
+            return addresses
+
+        candidates = _find_address_candidates(text)
+        addresses = _find_addresses(candidates)
+
+        results = [
+            (result_dict.get('road') or '') + ' ' +
+            (result_dict.get('house_number') or '') + ', ' +
+            (result_dict.get('postcode') or '') + ' ' +
+            (result_dict.get('city') or '')
+            for result_dict in addresses
+        ]
+
+        return results
 
     def extract_officers(self):
         return []
@@ -39,3 +72,7 @@ class DeDataSearcher(BaseDataSearcher):
                 else:
                     phones.append(digits)
         return phones
+    
+    def extract_vat_ids(self, text: str) -> list:
+        VAT_REGEX = r"\bDE[0-9]{9}\b"
+        return re.findall(VAT_REGEX, text)

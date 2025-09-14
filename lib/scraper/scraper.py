@@ -81,7 +81,7 @@ class DomainScraper:
             return soup
 
     def find_contact_links(self, soup) -> set:
-        KEYWORDS = ["kontakt", "firma"]
+        KEYWORDS = ["kontakt", "firma", "Geschäft", "unternehmen", "about", "impressum", "o nas", 'über uns',  ]
         links = set()
         for a in soup.find_all("a", href=True):
             text = (a.get_text() or "").lower()
@@ -90,15 +90,3 @@ class DomainScraper:
                 links.add(urljoin(self.base_url, a["href"]))
         return links
     
-    def find_links(self, soup) -> set:
-        links = set()
-        for a in soup.find_all("a", href=True):
-            href = a["href"].lower()
-            if href.startswith('mailto:'):
-                continue
-            if href.startswith('http') or href.startswith('www'):
-                if self.domain not in href:
-                    continue
-
-            links.add(urljoin(self.base_url, a["href"]))
-        return links

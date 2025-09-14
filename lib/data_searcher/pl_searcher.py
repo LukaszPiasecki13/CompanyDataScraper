@@ -49,14 +49,6 @@ class PlDataSearcher(BaseDataSearcher):
         
         return results
 
-    # def extract_company_names(self, text: str):
-
-    #     # Ładujemy polski model spaCy
-    #     nlp = spacy.load("pl_core_news_sm")
-    #     doc = nlp(text)
-    #     companies = [ent.text for ent in doc.ents if ent.label_ == "orgName"]
-    #     return companies
-
     def extract_officers(self):
         return []
 
@@ -80,6 +72,5 @@ class PlDataSearcher(BaseDataSearcher):
 
     def extract_vat_ids(self, text: str) -> list:
         # In Poland, VAT IDs (NIP) are 10 digits long and PL prefix, is optional
-        NIP_REGEX = r"\b\d{10}\b"
         VAT_REGEX = r"\bDE[0-9]{9}\b"
         return re.findall(VAT_REGEX, text)
